@@ -16,7 +16,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../..
 import { Badge } from "../../components/ui/badge";
 import { useStats, useAttendanceStats } from "../../hooks/useStats";
 import { Link } from "react-router-dom";
-import { format } from "date-fns";
+import { format, isValid } from "date-fns";
 import { useState } from "react";
 import { SessionRSVPDetailSheet } from "./SessionRSVPDetailSheet";
 import {
@@ -42,7 +42,7 @@ function useSessionsWithRSVPCounts() {
           return acc
         }, { yes: 0, no: 0, maybe: 0 })
       }
-      return {...session, rsvpCount}
+      return { ...session, rsvpCount }
     }
   });
 }
@@ -178,20 +178,22 @@ export function AdminDashboard() {
                     <div className="flex items-center gap-4 text-muted-foreground mt-2 text-sm">
                       <span className="flex items-center gap-1">
                         <Calendar className="w-4 h-4" />
-                        {format(new Date(sessionsWithCounts.session_date), "EEEE, MMM dd")}
+                        {sessionsWithCounts?.session_date && isValid(new Date(sessionsWithCounts?.session_date))
+                          ? format(new Date(sessionsWithCounts?.session_date), "EEEE, MMM dd")
+                          : "N/A"}
                       </span>
                       <span className="flex items-center gap-1">
                         <Clock className="w-4 h-4" />
-                        {sessionsWithCounts.start_time?.slice(0, 5) || "TBD"}
+                        {sessionsWithCounts?.start_time?.slice(0, 5) || "TBD"}
                       </span>
                       <span className="flex items-center gap-1">
                         <MapPin className="w-4 h-4" />
-                        {(sessionsWithCounts as any).location || "TBD"}
+                        {(sessionsWithCounts as any)?.location || "TBD"}
                       </span>
                     </div>
                   </div>
 
-                  {(sessionsWithCounts as any).rsvp_enabled ? (
+                  {(sessionsWithCounts as any)?.rsvp_enabled ? (
                     <div className="flex gap-3">
                       <div className="flex flex-col items-center justify-center bg-green-500/10 text-green-700 dark:text-green-400 px-4 py-2 rounded-xl border border-green-500/20 min-w-[70px]">
                         <span className="text-2xl font-bold leading-none">{sessionsWithCounts?.rsvpCount?.yes}</span>
@@ -215,7 +217,7 @@ export function AdminDashboard() {
                   <Button
                     size="lg"
                     className="w-full md:w-auto shadow-lg bg-primary hover:bg-primary/90"
-                    onClick={() => handleSessionClick(sessionsWithCounts.id, (sessionsWithCounts as any).title)}
+                    onClick={() => handleSessionClick(sessionsWithCounts?.id, (sessionsWithCounts as any)?.title)}
                   >
                     <Users className="w-4 h-4 mr-2" />
                     View Guest List
