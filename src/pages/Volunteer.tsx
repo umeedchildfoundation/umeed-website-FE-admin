@@ -94,10 +94,14 @@ const Volunteer = () => {
       const skills_subjects = formData.skills;
       const preferred_languages = formData.languages;
 
+      const trimmedName = formData.fullName.trim();
+      const normalizedEmail = formData.email.trim().toLowerCase();
+      const trimmedPhone = formData.phone.trim();
+
       const application = await applicationsApi.create({
-        full_name: formData.fullName,
-        email: formData.email,
-        phone: formData.phone,
+        full_name: trimmedName,
+        email: normalizedEmail,
+        phone: trimmedPhone,
         age: formData.age ? parseInt(formData.age) : null,
         gender: formData.gender || null,
         address: formData.address,
@@ -111,9 +115,9 @@ const Volunteer = () => {
 
       void logApplicationToSheet({
         applicationId: application.id,
-        fullName: formData.fullName,
-        email: formData.email,
-        phone: formData.phone,
+        fullName: trimmedName,
+        email: normalizedEmail,
+        phone: trimmedPhone,
         age: formData.age ? parseInt(formData.age) : null,
         gender: formData.gender || null,
         address: formData.address,
@@ -127,7 +131,11 @@ const Volunteer = () => {
 
       setSubmitted(true);
     } catch (err) {
-      toast({ title: 'Error', description: (err as Error).message, variant: 'destructive' });
+      toast({
+        title: 'Unable to Submit Application',
+        description: (err as Error).message,
+        variant: 'destructive',
+      });
     } finally {
       setIsSubmitting(false);
     }
