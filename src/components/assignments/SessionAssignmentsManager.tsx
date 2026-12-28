@@ -63,6 +63,7 @@ interface SessionAssignmentsManagerProps {
   students: StudentWithId[];
   isAdmin: boolean;
   currentVolunteerId: string | null;
+  ownedVolunteerIds: string[];
 }
 
 /** Manage volunteer-to-student assignments for a selected session. */
@@ -75,6 +76,7 @@ export function SessionAssignmentsManager({
   students,
   isAdmin,
   currentVolunteerId,
+  ownedVolunteerIds,
 }: SessionAssignmentsManagerProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -132,7 +134,7 @@ export function SessionAssignmentsManager({
 
   const canAssign = isAdmin || !!currentVolunteerId;
   const canManageAssignment = (assignment: SessionAssignment) =>
-    isAdmin || (!!currentVolunteerId && assignment.volunteer_id === currentVolunteerId);
+    isAdmin || ownedVolunteerIds.includes(assignment.volunteer_id);
 
   const modalVolunteers = useMemo(() => {
     if (isAdmin) return sortedVolunteers;
@@ -196,9 +198,12 @@ export function SessionAssignmentsManager({
     'Unknown Student';
 
   const filteredAssignments = useMemo(() => {
+    const scoped = isAdmin
+      ? assignments
+      : assignments.filter((item) => ownedVolunteerIds.includes(item.volunteer_id));
     const q = searchTerm.trim().toLowerCase();
     const list = q
-      ? assignments.filter((item) => {
+      ? scoped.filter((item) => {
           const volName = getVolunteerName(item).toLowerCase();
           const stuName = getStudentName(item).toLowerCase();
           const subject = (item.subject || '').toLowerCase();
@@ -207,9 +212,9 @@ export function SessionAssignmentsManager({
             volName.includes(q) || stuName.includes(q) || subject.includes(q) || topic.includes(q)
           );
         })
-      : assignments;
+      : scoped;
     return sortByName(list, (item) => getVolunteerName(item));
-  }, [assignments, searchTerm, volunteerMap, studentMap]);
+  }, [assignments, searchTerm, volunteerMap, studentMap, isAdmin, ownedVolunteerIds]);
 
   const createMutation = useMutation({
     mutationFn: async () => {

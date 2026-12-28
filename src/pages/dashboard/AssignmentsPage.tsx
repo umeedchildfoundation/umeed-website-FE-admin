@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, GraduationCap, Link2, TrendingUp, UserCheck, Users } from 'lucide-react';
 import { sessionsApi } from '../../services/sessionsApi';
@@ -49,14 +49,21 @@ export default function AssignmentsPage() {
 
   const activeStudentsCount = students.filter((s) => s.status === 'active').length;
 
-  const currentVolunteerId =
-    volunteerId ||
-    volunteers.find(
-      (v) =>
+  const ownedVolunteerIds = useMemo(() => {
+    const ids = new Set<string>();
+    if (volunteerId) ids.add(volunteerId);
+    volunteers.forEach((v) => {
+      if (
         v.user_id === user?.id ||
-        (user?.email && v.email?.toLowerCase() === user.email.toLowerCase()),
-    )?.id ||
-    null;
+        (user?.email && v.email?.toLowerCase() === user.email.toLowerCase())
+      ) {
+        ids.add(v.id);
+      }
+    });
+    return Array.from(ids);
+  }, [volunteerId, volunteers, user?.id, user?.email]);
+
+  const currentVolunteerId = ownedVolunteerIds[0] ?? null;
 
   const statCards = [
     {
@@ -147,6 +154,7 @@ export default function AssignmentsPage() {
             students={students}
             isAdmin={isAdmin}
             currentVolunteerId={currentVolunteerId}
+            ownedVolunteerIds={ownedVolunteerIds}
           />
         </TabsContent>
 
@@ -158,6 +166,7 @@ export default function AssignmentsPage() {
             studentsLoading={studentsLoading}
             isAdmin={isAdmin}
             currentVolunteerId={currentVolunteerId}
+            ownedVolunteerIds={ownedVolunteerIds}
           />
         </TabsContent>
 

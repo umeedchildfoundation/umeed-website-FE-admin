@@ -35,6 +35,7 @@ interface StudentAssignmentsViewProps {
   studentsLoading: boolean;
   isAdmin: boolean;
   currentVolunteerId: string | null;
+  ownedVolunteerIds: string[];
 }
 
 /** View and manage mentor assignments for a specific student. */
@@ -45,6 +46,7 @@ export function StudentAssignmentsView({
   studentsLoading,
   isAdmin,
   currentVolunteerId,
+  ownedVolunteerIds,
 }: StudentAssignmentsViewProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -54,7 +56,7 @@ export function StudentAssignmentsView({
 
   const canManageAny = isAdmin || !!currentVolunteerId;
   const canManageAssignment = (assignment: SessionAssignment) =>
-    isAdmin || (!!currentVolunteerId && assignment.volunteer_id === currentVolunteerId);
+    isAdmin || ownedVolunteerIds.includes(assignment.volunteer_id);
 
   const sortedStudents = useMemo(() => sortByName(students, (s) => s.full_name), [students]);
 
@@ -78,6 +80,12 @@ export function StudentAssignmentsView({
     enabled: !!selectedStudentId,
     queryFn: () => attendanceApi.getAssignmentsByStudent(selectedStudentId),
   });
+
+  const visibleAssignments = useMemo(
+    () =>
+      isAdmin ? assignments : assignments.filter((a) => ownedVolunteerIds.includes(a.volunteer_id)),
+    [assignments, isAdmin, ownedVolunteerIds],
+  );
 
   const sessionMap = useMemo(() => {
     const map: Record<string, Session> = {};
@@ -195,7 +203,7 @@ export function StudentAssignmentsView({
                 : 'Student Assignments'}
             </CardTitle>
             <Badge variant="secondary" className="font-mono">
-              {assignments.length}
+              {visibleAssignments.length}
             </Badge>
           </div>
         </CardHeader>
@@ -234,7 +242,7 @@ export function StudentAssignmentsView({
                         Select a student to view their mentor assignments.
                       </TableCell>
                     </TableRow>
-                  ) : assignments.length === 0 ? (
+                  ) : visibleAssignments.length === 0 ? (
                     <TableRow>
                       <TableCell
                         colSpan={canManageAny ? 7 : 6}
@@ -244,13 +252,15 @@ export function StudentAssignmentsView({
                           <UserCheck className="w-8 h-8 opacity-40" />
                           <p className="font-medium text-foreground">No assignments found</p>
                           <p className="text-xs">
-                            This student has no volunteer assignments recorded.
+                            {isAdmin
+                              ? 'This student has no volunteer assignments recorded.'
+                              : 'You have no assignments recorded for this student.'}
                           </p>
                         </div>
                       </TableCell>
                     </TableRow>
                   ) : (
-                    assignments.map((assignment) => {
+                    visibleAssignments.map((assignment) => {
                       const session = assignment.session_id
                         ? sessionMap[assignment.session_id]
                         : undefined;

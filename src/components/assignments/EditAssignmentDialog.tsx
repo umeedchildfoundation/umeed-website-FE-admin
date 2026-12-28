@@ -62,7 +62,7 @@ export function EditAssignmentDialog({
     e.preventDefault();
     if (!assignment) return;
     onSave(assignment.id, {
-      volunteer_id: volunteerId,
+      ...(isAdmin ? { volunteer_id: volunteerId } : {}),
       subject: subject.trim() || null,
       topic: topic.trim() || null,
       status,
